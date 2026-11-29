@@ -1,32 +1,52 @@
-import Link from 'next/link'
-import { UserButton } from '@clerk/nextjs'
-import { fetchInterviewSessions } from '@/app/actions'
+import Link from "next/link";
+import { UserButton } from "@clerk/nextjs";
+import { Briefcase, Plus } from "lucide-react";
+import { fetchInterviewSessions } from "@/app/actions";
+import { SidebarNav } from "@/components/sidebar-nav";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+function Brand() {
+  return (
+    <Link href="/interview" className="flex items-center gap-2 font-semibold">
+      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Briefcase className="size-4" />
+      </span>
+      InterviewBuddy
+    </Link>
+  );
+}
 
 export default async function InterviewLayout({ children }: { children: React.ReactNode }) {
-  const sessions = await fetchInterviewSessions()
+  const sessions = await fetchInterviewSessions();
+  const newBtn = cn(buttonVariants(), "h-9 w-full gap-1.5");
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
-      <aside className="flex w-64 shrink-0 flex-col gap-3 border-r border-white/10 p-4">
-        <Link href="/interview" className="rounded-lg bg-indigo-500 px-3 py-2 text-center font-medium hover:bg-indigo-400">
-          + New interview
-        </Link>
-        <nav className="flex-1 space-y-1 overflow-y-auto">
-          {sessions.length === 0 ? (
-            <p className="px-1 text-sm text-slate-400">No interviews yet</p>
-          ) : (
-            sessions.map((s) => (
-              <Link key={s.id} href={`/interview/${s.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">
-                <span className="block truncate">{s.title}</span>
-                <span className="text-xs text-slate-400">
-                  {s.status === 'closed' ? 'Completed' : 'In progress'} · {new Date(s.createdAt).toLocaleDateString()}
-                </span>
-              </Link>
-            ))
-          )}
-        </nav>
-        <UserButton />
+    <div className="flex h-dvh flex-col md:flex-row">
+      {/* desktop sidebar */}
+      <aside className="hidden w-72 shrink-0 flex-col gap-4 border-r bg-muted/30 p-4 md:flex">
+        <Brand />
+        <Link href="/interview" className={newBtn}><Plus className="size-4" /> New interview</Link>
+        <p className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your interviews</p>
+        <div className="-mx-1 flex-1 overflow-y-auto px-1"><SidebarNav sessions={sessions} /></div>
+        <div className="border-t pt-3"><UserButton showName /></div>
       </aside>
-      <main className="flex-1 overflow-y-auto">{children}</main>
+
+      {/* mobile header */}
+      <header className="border-b md:hidden">
+        <div className="flex items-center justify-between px-4 py-3">
+          <Brand />
+          <div className="flex items-center gap-3">
+            <Link href="/interview" className={cn(buttonVariants({ size: "sm" }), "gap-1")}><Plus className="size-3.5" /> New</Link>
+            <UserButton />
+          </div>
+        </div>
+        <details className="border-t px-4 py-2 text-sm">
+          <summary className="cursor-pointer font-medium">Your interviews ({sessions.length})</summary>
+          <div className="max-h-64 overflow-y-auto py-2"><SidebarNav sessions={sessions} /></div>
+        </details>
+      </header>
+
+      <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
     </div>
-  )
+  );
 }

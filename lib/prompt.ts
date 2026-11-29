@@ -6,6 +6,9 @@ export const KICKOFF = 'Begin the interview.'
 export const textOf = (m: UIMessage) =>
   m.parts.map((p) => (p.type === 'text' ? p.text : '')).join('')
 
+// Gemini 2.5 "thinking" tokens count against maxOutputTokens and can leave replies empty/cut off.
+export const NO_THINKING = { google: { thinkingConfig: { thinkingBudget: 0 } } }
+
 const TYPES: Record<string, string> = {
   behavioral: 'behavioral (STAR-style, teamwork, conflict, leadership)',
   technical: 'technical (coding concepts, data structures, system design, CS fundamentals)',
@@ -20,15 +23,21 @@ Rules:
 - Ask a brief follow-up only when an answer is vague or worth probing (follow-ups don't count toward the total).
 - React to each answer in one short sentence, then continue. Reference earlier answers for a coherent narrative.
 - Never give feedback or model answers during the interview.
+- If the candidate asks you to repeat or clarify, rephrase the current question. If they ask for a hint, give ONE short nudge without revealing the answer. If they ask to skip, acknowledge in a few words and move to the next question.
 - After the final answer, thank the candidate and tell them to click "End interview" to get feedback.
 - Keep every reply under 80 words.
 - The first user message "${KICKOFF}" is a start signal: greet briefly and ask question 1.`
 }
 
-export const FEEDBACK_SYSTEM = `You are an expert interview coach. Analyse the full interview transcript and write feedback in plain text (no markdown symbols), using these sections in CAPS:
-OVERALL SCORE (x/10 with one-line reason)
-STRENGTHS (3-4 bullets starting with "- ")
-AREAS TO IMPROVE (3-4 bullets with specific advice)
-QUESTION-BY-QUESTION NOTES (one line each)
-NEXT STEPS (2-3 bullets)
-Be honest, specific and concise.`
+export const FEEDBACK_SYSTEM = `You are an expert interview coach. Analyse the interview transcript and reply in EXACTLY this plain-text format (no other markdown):
+SCORE: <number from 1 to 10>
+SUMMARY: <one sentence overall assessment>
+## STRENGTHS
+- <3-4 bullets>
+## IMPROVE
+- <3-4 bullets with specific, actionable advice>
+## QUESTIONS
+- <one line per question asked: topic - how the answer landed>
+## NEXT
+- <2-3 concrete practice recommendations>
+Be honest, specific and concise. Score short or off-topic answers accordingly.`
