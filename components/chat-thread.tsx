@@ -105,7 +105,10 @@ export function ChatThread({
   const rec = useRef<any>(null);
   const busy = status === "submitted" || status === "streaming";
 
-  const visible = messages.filter((m) => textOf(m) !== KICKOFF);
+  const visible = messages.filter(
+    (m) =>
+      textOf(m) !== KICKOFF && !(m.role === "assistant" && !textOf(m).trim()),
+  );
   const answered = visible.filter(
     (m) => m.role === "user" && !CANNED.has(textOf(m)),
   ).length;

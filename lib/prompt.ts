@@ -1,13 +1,15 @@
 import type { UIMessage } from 'ai'
 import type { Session } from './store'
 
-export const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash'
+export const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite'
 export const KICKOFF = 'Begin the interview.'
 export const textOf = (m: UIMessage) =>
   m.parts.map((p) => (p.type === 'text' ? p.text : '')).join('')
 
-// Gemini 2.5 "thinking" tokens count against maxOutputTokens and can leave replies empty/cut off.
-export const NO_THINKING = { google: { thinkingConfig: { thinkingBudget: 0 } } }
+// Gemini 2.5 "thinking" tokens count against maxOutputTokens; Gemini 3.x Flash-Lite already thinks minimally.
+export const NO_THINKING = MODEL.startsWith('gemini-2.5')
+  ? { google: { thinkingConfig: { thinkingBudget: 0 } } }
+  : {}
 
 const TYPES: Record<string, string> = {
   behavioral: 'behavioral (STAR-style, teamwork, conflict, leadership)',

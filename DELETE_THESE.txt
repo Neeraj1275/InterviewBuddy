@@ -1,3 +1,0 @@
-components/ui/chat-thread.tsx      (old duplicate that the page was importing)
-app/api/tts                        (Google Cloud TTS route - removed, replaced by free browser voice)
-app/api/test-redis                 (leftover test endpoint)
