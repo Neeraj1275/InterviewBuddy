@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { Briefcase, Code } from "lucide-react";
 import { createSession } from "@/app/actions";
+import { FOCUS_AREAS } from "@/lib/prompt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,12 +49,13 @@ function Submit() {
   );
 }
 
-export default function InterviewSetup() {
+export default function InterviewSetup({ hasResume }: { hasResume: boolean }) {
   const [mode, setMode] = useState<"template" | "custom">("template");
   const [difficulty, setDifficulty] = useState("medium");
   const [type, setType] = useState("mixed");
   const [count, setCount] = useState("5");
   const [desc, setDesc] = useState("");
+  const [focus, setFocus] = useState<string[]>([]);
 
   const roles = [
     { v: "template" as const, icon: Code, t: "Software Engineer", d: "Ready-made questions for software roles. Start immediately." },
@@ -115,12 +118,56 @@ export default function InterviewSetup() {
         { value: "technical", label: "Technical", sub: "Skills & design" },
         { value: "mixed", label: "Mixed", sub: "Both" },
       ]} />
+      {type !== "behavioral" && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">
+            Technical focus <span className="font-normal text-muted-foreground">(optional)</span>
+          </legend>
+          {focus.map((v) => <input key={v} type="hidden" name="focus" value={v} />)}
+          <div className="flex flex-wrap gap-2">
+            {FOCUS_AREAS.map((f) => {
+              const on = focus.includes(f.value);
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={on}
+                  title={f.hint}
+                  onClick={() => setFocus(on ? focus.filter((x) => x !== f.value) : [...focus, f.value])}
+                  className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors hover:bg-muted", on && "border-primary bg-primary/10 text-primary")}
+                >
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
+          <Input name="stack" maxLength={200} placeholder="Your stack, e.g. MERN, Next.js, PostgreSQL" className="mt-3 h-10" />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Questions test the core fundamentals of these areas and your stack. Leave blank to infer it from the job description.
+          </p>
+        </fieldset>
+      )}
+
       <Segmented name="count" label="Length" value={count} onChange={setCount} options={[
         { value: "3", label: "3", sub: "Quick" },
         { value: "5", label: "5", sub: "Short" },
         { value: "10", label: "10", sub: "Standard" },
         { value: "15", label: "15", sub: "Full mock" },
       ]} />
+
+      <label className={cn("flex items-start gap-3 rounded-xl border p-4", !hasResume && "opacity-80")}>
+        <input type="checkbox" name="useResume" defaultChecked={hasResume} disabled={!hasResume} className="mt-1 size-4 accent-primary" />
+        <span className="text-sm">
+          <span className="block font-medium">Personalize with my resume</span>
+          <span className="block text-xs text-muted-foreground">
+            {hasResume ? (
+              "The interviewer will ask about your own projects and skills."
+            ) : (
+              <>No resume yet. <Link href="/interview/resume" className="text-primary underline">Upload one</Link> to enable this.</>
+            )}
+          </span>
+        </span>
+      </label>
 
       <Submit />
     </form>

@@ -1,3 +1,5 @@
+import { currentUser } from "@clerk/nextjs/server";
+import { getResume } from "@/lib/store";
 import InterviewSetup from "./interview-setup";
 
 const STEPS = [
@@ -6,10 +8,13 @@ const STEPS = [
   ["3", "Get feedback", "End the session for a scored review with next steps."],
 ];
 
-export default function NewInterviewPage() {
+export default async function NewInterviewPage() {
+  const user = await currentUser();
+  const resume = user ? await getResume(user.id) : null;
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-6 sm:p-8">
       <header>
+        <p className="text-sm font-medium text-primary">Welcome back{user?.firstName ? `, ${user.firstName}` : ""}</p>
         <h1 className="text-3xl font-bold tracking-tight">Start a mock interview</h1>
         <p className="mt-1 text-muted-foreground">Choose how you want to practice — it takes less than a minute to set up.</p>
       </header>
@@ -23,7 +28,7 @@ export default function NewInterviewPage() {
         ))}
       </ol>
 
-      <InterviewSetup />
+      <InterviewSetup hasResume={!!resume} />
     </div>
   );
 }

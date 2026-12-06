@@ -1,27 +1,35 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { perMinute } from "@/lib/ratelimit";
 
 const isPublic = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)"]);
-const ORIGIN = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const cors = {
-  "Access-Control-Allow-Origin": ORIGIN,
+// Optional extra allowed origin (e.g. a custom domain). Same-site requests are always allowed.
+const EXTRA = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
+
+function isAllowed(req: NextRequest, origin: string) {
+  try {
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+    return new URL(origin).host === host || (!!EXTRA && origin === EXTRA);
+  } catch {
+    return false;
+  }
+}
+
+const corsFor = (origin: string) => ({
+  "Access-Control-Allow-Origin": origin,
+  Vary: "Origin",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-};
+});
 
 export default clerkMiddleware(async (auth, req) => {
   const isApi = req.nextUrl.pathname.startsWith("/api");
+  const origin = req.headers.get("origin");
 
-  // CORS: only our own site may call the API
-  if (isApi) {
-    const origin = req.headers.get("origin");
-    if (origin && origin !== ORIGIN) {
-      return new NextResponse("Forbidden origin", { status: 403 });
-    }
-    if (req.method === "OPTIONS") {
-      return new NextResponse(null, { status: 204, headers: cors });
-    }
+  // CORS: only our own site (same host, works on localhost, Vercel previews and production)
+  if (isApi && origin) {
+    if (!isAllowed(req, origin)) return new NextResponse("Forbidden origin", { status: 403 });
+    if (req.method === "OPTIONS") return new NextResponse(null, { status: 204, headers: corsFor(origin) });
   }
 
   // Auth: everything except landing + sign-in/up needs a session
@@ -36,7 +44,7 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   const res = NextResponse.next();
-  if (isApi) Object.entries(cors).forEach(([k, v]) => res.headers.set(k, v));
+  if (isApi && origin) Object.entries(corsFor(origin)).forEach(([k, v]) => res.headers.set(k, v));
   return res;
 });
 

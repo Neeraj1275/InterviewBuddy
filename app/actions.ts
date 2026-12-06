@@ -22,6 +22,8 @@ export async function createSession(formData: FormData) {
     type: String(formData.get("type") || "mixed"),
     count: Math.min(15, Math.max(3, Number(formData.get("count")) || 5)),
     useResume,
+    focus: formData.getAll("focus").map(String).slice(0, 8),
+    stack: String(formData.get("stack") || "").slice(0, 200),
   };
   await redis.set(`session:${id}`, s);
   await redis.zadd(`user:${userId}:sessions`, { score: s.createdAt, member: id });

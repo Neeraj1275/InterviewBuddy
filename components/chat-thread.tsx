@@ -293,7 +293,7 @@ export function ChatThread({
                     </p>
                   </div>
                 ) : (
-                  <div key={m.id} className="flex gap-3">
+                  <div key={`${i}-${m.id}`} className="flex gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                       AI
                     </span>
